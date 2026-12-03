@@ -28,7 +28,6 @@ THE SOFTWARE.
 import (
 	"fmt"
 	"io/ioutil"
-	"net/http"
 	"os"
 	"os/signal"
 
@@ -84,10 +83,10 @@ func main() {
 
 	// Configure our various upstream clients to make sure that we restrict
 	// outbound connections as needed.
-	dialer.SetAllowedHosts(conf.AdminConf.AllowedInternalHosts)
-	webhook.SetTransport(&http.Transport{
-		DialContext: dialer.Dialer().DialContext,
-	})
+	if err = dialer.SetAllowedHosts(conf.AdminConf.AllowedInternalHosts); err != nil {
+		log.Fatal(err)
+	}
+	webhook.SetTransport(dialer.Transport())
 
 	err = log.Setup(conf.Logging)
 	if err != nil {

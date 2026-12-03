@@ -10,12 +10,23 @@ import (
 
 func TestDefaultDeny(t *testing.T) {
 	control := restrictedControl([]*net.IPNet{})
-	host := "169.254.169.254"
-	expected := fmt.Errorf("upstream connection denied to internal host at %s", host)
-	conn := new(syscall.RawConn)
-	got := control("tcp4", fmt.Sprintf("%s:80", host), *conn)
-	if !strings.Contains(got.Error(), "upstream connection denied") {
-		t.Fatalf("unexpected error dialing denylisted host. expected %v got %v", expected, got)
+	for _, target := range []struct {
+		network string
+		host    string
+	}{
+		{"tcp4", "169.254.169.254"},
+		{"tcp4", "127.0.0.1"},
+		{"tcp4", "10.0.0.1"},
+		{"tcp4", "192.168.1.1"},
+		{"tcp6", "::ffff:127.0.0.1"},
+		{"tcp6", "::1"},
+		{"tcp6", "fd00::1"},
+	} {
+		conn := new(syscall.RawConn)
+		got := control(target.network, net.JoinHostPort(target.host, "80"), *conn)
+		if got == nil || !strings.Contains(got.Error(), "upstream connection denied") {
+			t.Fatalf("expected %s to be denied, got %v", target.host, got)
+		}
 	}
 }
 
@@ -26,6 +37,12 @@ func TestDefaultAllow(t *testing.T) {
 	got := control("tcp4", fmt.Sprintf("%s:80", host), *conn)
 	if got != nil {
 		t.Fatalf("error dialing allowed host. got %v", got)
+	}
+
+	host = "2606:4700:4700::1111"
+	got = control("tcp6", net.JoinHostPort(host, "80"), *conn)
+	if got != nil {
+		t.Fatalf("error dialing public IPv6 address. got %v", got)
 	}
 }
 
@@ -57,7 +74,9 @@ func TestCustomDeny(t *testing.T) {
 func TestSingleIP(t *testing.T) {
 	orig := DefaultDialer.AllowedHosts()
 	host := "127.0.0.1"
-	DefaultDialer.SetAllowedHosts([]string{host})
+	if err := DefaultDialer.SetAllowedHosts([]string{host}); err != nil {
+		t.Fatal(err)
+	}
 	control := DefaultDialer.Dialer().Control
 	conn := new(syscall.RawConn)
 	expected := fmt.Errorf("upstream connection denied to internal host at %s", host)
@@ -67,7 +86,9 @@ func TestSingleIP(t *testing.T) {
 	}
 
 	host = "::1"
-	DefaultDialer.SetAllowedHosts([]string{host})
+	if err := DefaultDialer.SetAllowedHosts([]string{host}); err != nil {
+		t.Fatal(err)
+	}
 	control = DefaultDialer.Dialer().Control
 	conn = new(syscall.RawConn)
 	expected = fmt.Errorf("upstream connection denied to internal host at %s", host)
@@ -81,5 +102,22 @@ func TestSingleIP(t *testing.T) {
 	if got != nil {
 		t.Fatalf("error dialing allowed host. got %v", got)
 	}
-	DefaultDialer.SetAllowedHosts(orig)
+	if err := DefaultDialer.SetAllowedHosts(orig); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSetAllowedHostsReplacesPreviousAllowlist(t *testing.T) {
+	d := &RestrictedDialer{}
+	if err := d.SetAllowedHosts([]string{"127.0.0.1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetAllowedHosts(nil); err != nil {
+		t.Fatal(err)
+	}
+
+	got := restrictedControl(d.allowedHosts)("tcp4", "127.0.0.1:80", *new(syscall.RawConn))
+	if got == nil || !strings.Contains(got.Error(), "upstream connection denied") {
+		t.Fatalf("expected loopback to be denied after clearing the allowlist, got %v", got)
+	}
 }

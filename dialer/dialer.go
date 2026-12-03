@@ -3,6 +3,7 @@ package dialer
 import (
 	"fmt"
 	"net"
+	"net/http"
 	"syscall"
 	"time"
 )
@@ -18,8 +19,8 @@ var DefaultDialer = &RestrictedDialer{}
 
 // SetAllowedHosts sets the list of allowed hosts or IP ranges for the default
 // dialer.
-func SetAllowedHosts(allowed []string) {
-	DefaultDialer.SetAllowedHosts(allowed)
+func SetAllowedHosts(allowed []string) error {
+	return DefaultDialer.SetAllowedHosts(allowed)
 }
 
 // AllowedHosts returns the configured hosts that are allowed for the dialer.
@@ -33,6 +34,7 @@ func (d *RestrictedDialer) AllowedHosts() []string {
 
 // SetAllowedHosts sets the list of allowed hosts or IP ranges for the dialer.
 func (d *RestrictedDialer) SetAllowedHosts(allowed []string) error {
+	allowedHosts := make([]*net.IPNet, 0, len(allowed))
 	for _, ipRange := range allowed {
 		// For flexibility, try to parse as an IP first since this will
 		// undoubtedly cause issues. If it works, then just append the
@@ -48,8 +50,9 @@ func (d *RestrictedDialer) SetAllowedHosts(allowed []string) error {
 		if err != nil {
 			return fmt.Errorf("provided ip range is not valid CIDR notation: %v", err)
 		}
-		d.allowedHosts = append(d.allowedHosts, parsed)
+		allowedHosts = append(allowedHosts, parsed)
 	}
+	d.allowedHosts = allowedHosts
 	return nil
 }
 
@@ -59,15 +62,16 @@ func Dialer() *net.Dialer {
 	return DefaultDialer.Dialer()
 }
 
+// Transport returns an HTTP transport that restricts connections using the
+// configured allowlist.
+func Transport() *http.Transport {
+	return &http.Transport{
+		DialContext: Dialer().DialContext,
+	}
+}
+
 // Dialer returns a net.Dialer that restricts outbound connections to only the
 // allowed addresses over TCP.
-//
-// By default, since Gophish anticipates connections originating to hosts on
-// the local network, we only deny access to the link-local addresses at
-// 169.254.0.0/16.
-//
-// If hosts are provided, then Gophish blocks access to all local addresses
-// except the ones provided.
 //
 // This implementation is based on the blog post by Andrew Ayer at
 // https://www.agwa.name/blog/post/preventing_server_side_request_forgery_in_golang
@@ -79,14 +83,8 @@ func (d *RestrictedDialer) Dialer() *net.Dialer {
 	}
 }
 
-// defaultDeny represents the list of IP ranges that we want to block unless
-// explicitly overriden.
-var defaultDeny = []string{
-	"169.254.0.0/16", // Link-local (used for VPS instance metadata)
-}
-
 // allInternal represents all internal hosts such that the only connections
-// allowed are external ones.
+// allowed are external ones unless an address is explicitly allowlisted.
 var allInternal = []string{
 	"0.0.0.0/8",
 	"127.0.0.0/8",        // IPv4 loopback
@@ -95,19 +93,26 @@ var allInternal = []string{
 	"172.16.0.0/12",      // RFC1918
 	"169.254.0.0/16",     // RFC3927 link-local
 	"192.88.99.0/24",     // IPv6 to IPv4 Relay
+	"192.0.0.0/24",       // IETF protocol assignments
+	"192.0.2.0/24",       // TEST-NET-1
 	"192.168.0.0/16",     // RFC1918
+	"198.18.0.0/15",      // Benchmarking
 	"198.51.100.0/24",    // TEST-NET-2
 	"203.0.113.0/24",     // TEST-NET-3
 	"224.0.0.0/4",        // Multicast
 	"240.0.0.0/4",        // Reserved
 	"255.255.255.255/32", // Broadcast
-	"::/0",               // Default route
 	"::/128",             // Unspecified address
 	"::1/128",            // IPv6 loopback
 	"::ffff:0:0/96",      // IPv4 mapped addresses.
 	"::ffff:0:0:0/96",    // IPv4 translated addresses.
+	"64:ff9b::/96",       // Well-known IPv4/IPv6 translation prefix
+	"64:ff9b:1::/48",     // Local-use IPv4/IPv6 translation prefix
 	"fe80::/10",          // IPv6 link-local
 	"fc00::/7",           // IPv6 unique local addr
+	"2001::/23",          // IETF protocol assignments
+	"2001:db8::/32",      // Documentation
+	"ff00::/8",           // Multicast
 }
 
 type dialControl = func(network, address string, c syscall.RawConn) error
@@ -132,25 +137,23 @@ func restrictedControl(allowed []*net.IPNet) dialControl {
 		if ip == nil {
 			return fmt.Errorf("%s is not a valid IP address", host)
 		}
-
-		denyList := defaultDeny
-		if len(allowed) > 0 {
-			denyList = allInternal
+		if ipv4 := ip.To4(); ipv4 != nil {
+			ip = ipv4
 		}
 
 		for _, ipRange := range allowed {
-			if ipRange.Contains(ip) {
+			if len(ipRange.IP) == len(ip) && ipRange.Contains(ip) {
 				return nil
 			}
 		}
 
-		for _, ipRange := range denyList {
+		for _, ipRange := range allInternal {
 			_, parsed, err := net.ParseCIDR(ipRange)
 			if err != nil {
 				return fmt.Errorf("error parsing denied range: %v", err)
 			}
-			if parsed.Contains(ip) {
-				return fmt.Errorf("upstream connection denied to internal host")
+			if len(parsed.IP) == len(ip) && parsed.Contains(ip) {
+				return fmt.Errorf("upstream connection denied to internal host in %s", ipRange)
 			}
 		}
 		return nil

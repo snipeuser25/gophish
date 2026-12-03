@@ -8,7 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/gophish/gophish/dialer"
 )
 
 type mockSender struct {
@@ -42,6 +45,19 @@ func TestSendMocked(t *testing.T) {
 }
 
 func TestSendReal(t *testing.T) {
+	originalAllowedHosts := dialer.DefaultDialer.AllowedHosts()
+	if err := dialer.SetAllowedHosts([]string{"127.0.0.1"}); err != nil {
+		t.Fatal(err)
+	}
+	webhookTransport := dialer.Transport()
+	SetTransport(webhookTransport)
+	defer func() {
+		if err := dialer.SetAllowedHosts(originalAllowedHosts); err != nil {
+			t.Error(err)
+		}
+		SetTransport(dialer.Transport())
+	}()
+
 	expectedSig := "004b36ca3fcbc01a08b17bf5d4a7e1aa0b10e14f55f3f8bd9acac0c7e8d2635d"
 	secret := "secret456"
 	data := map[string]interface{}{
@@ -86,6 +102,36 @@ func TestSendReal(t *testing.T) {
 	err := Send(endp1, data)
 	if err != nil {
 		t.Fatalf("error sending data to webhook endpoint: %v", err)
+	}
+}
+
+func TestSendBlocksInternalDestination(t *testing.T) {
+	originalAllowedHosts := dialer.DefaultDialer.AllowedHosts()
+	if err := dialer.SetAllowedHosts(nil); err != nil {
+		t.Fatal(err)
+	}
+	SetTransport(dialer.Transport())
+	defer func() {
+		if err := dialer.SetAllowedHosts(originalAllowedHosts); err != nil {
+			t.Error(err)
+		}
+		SetTransport(dialer.Transport())
+	}()
+
+	requestReceived := make(chan struct{}, 1)
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestReceived <- struct{}{}
+	}))
+	defer ts.Close()
+
+	err := Send(EndPoint{URL: ts.URL, Secret: "test"}, map[string]bool{"ok": true})
+	if err == nil || !strings.Contains(err.Error(), "upstream connection denied") {
+		t.Fatalf("expected internal destination to be denied, got %v", err)
+	}
+	select {
+	case <-requestReceived:
+		t.Fatal("webhook request reached an internal destination")
+	default:
 	}
 }
 

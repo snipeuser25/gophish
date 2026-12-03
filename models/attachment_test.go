@@ -1,7 +1,9 @@
 package models
 
 import (
+	"archive/zip"
 	"bufio"
+	"bytes"
 	"encoding/base64"
 	"fmt"
 	"io/ioutil"
@@ -57,9 +59,58 @@ func (s *ModelsSuite) TestAttachment(c *check.C) {
 			}
 			templatedFile := base64.StdEncoding.EncodeToString(tt)
 			expectedOutput := readFile("testdata/" + strings.TrimSuffix(ff.Name(), filepath.Ext(ff.Name())) + ".templated" + filepath.Ext(ff.Name())) // e.g text-file-with-vars.templated.txt
-			c.Assert(templatedFile, check.Equals, expectedOutput)
+			switch filepath.Ext(fname) {
+			case ".docx", ".docm", ".pptx", ".xlsx", ".xlsm":
+				expectedArchive, err := base64.StdEncoding.DecodeString(expectedOutput)
+				c.Assert(err, check.Equals, nil)
+				assertZipContents(c, tt, expectedArchive)
+			default:
+				c.Assert(templatedFile, check.Equals, expectedOutput)
+			}
 		}
 	}
+}
+
+func assertZipContents(c *check.C, actual, expected []byte) {
+	actualArchive, err := zip.NewReader(bytes.NewReader(actual), int64(len(actual)))
+	c.Assert(err, check.Equals, nil)
+	if err != nil {
+		return
+	}
+	expectedArchive, err := zip.NewReader(bytes.NewReader(expected), int64(len(expected)))
+	c.Assert(err, check.Equals, nil)
+	if err != nil {
+		return
+	}
+
+	expectedFiles := make(map[string]*zip.File, len(expectedArchive.File))
+	for _, file := range expectedArchive.File {
+		expectedFiles[file.Name] = file
+	}
+	c.Assert(len(actualArchive.File), check.Equals, len(expectedFiles))
+	for _, actualFile := range actualArchive.File {
+		expectedFile, ok := expectedFiles[actualFile.Name]
+		c.Assert(ok, check.Equals, true)
+		if !ok {
+			continue
+		}
+		actualContents := readZipFile(c, actualFile)
+		expectedContents := readZipFile(c, expectedFile)
+		c.Assert(string(actualContents), check.Equals, string(expectedContents))
+	}
+}
+
+func readZipFile(c *check.C, file *zip.File) []byte {
+	reader, err := file.Open()
+	c.Assert(err, check.Equals, nil)
+	if err != nil {
+		return nil
+	}
+	defer reader.Close()
+
+	contents, err := ioutil.ReadAll(reader)
+	c.Assert(err, check.Equals, nil)
+	return contents
 }
 
 func readFile(fname string) string {

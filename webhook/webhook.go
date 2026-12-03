@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/gophish/gophish/dialer"
 	log "github.com/gophish/gophish/logger"
 )
 
@@ -44,7 +45,8 @@ type defaultSender struct {
 
 var senderInstance = &defaultSender{
 	client: &http.Client{
-		Timeout: time.Second * DefaultTimeoutSeconds,
+		Timeout:   time.Second * DefaultTimeoutSeconds,
+		Transport: dialer.Transport(),
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
