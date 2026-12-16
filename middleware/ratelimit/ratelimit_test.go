@@ -3,6 +3,7 @@ package ratelimit
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 )
 
@@ -36,6 +37,32 @@ func TestRateLimitEnforcement(t *testing.T) {
 	limiter := NewPostLimiter(WithRequestsPerMinute(expectedLimit))
 	handler := limiter.Limit(successHandler)
 	reachLimit(t, handler, expectedLimit)
+}
+
+func TestRateLimitIgnoresForwardingHeaders(t *testing.T) {
+	expectedLimit := 3
+	limiter := NewPostLimiter(WithRequestsPerMinute(expectedLimit))
+	handler := limiter.Limit(successHandler)
+
+	for i := 1; i <= expectedLimit; i++ {
+		r := httptest.NewRequest(http.MethodPost, "/", nil)
+		r.RemoteAddr = "203.0.113.10:12345"
+		r.Header.Set("X-Forwarded-For", "10.0.0."+strconv.Itoa(i))
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("no 200 on req %d got %d", i, w.Code)
+		}
+	}
+
+	r := httptest.NewRequest(http.MethodPost, "/", nil)
+	r.RemoteAddr = "203.0.113.10:12345"
+	r.Header.Set("X-Forwarded-For", "10.0.0.99")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("spoofed forwarding header bypassed rate limit: got %d", w.Code)
+	}
 }
 
 func TestRateLimitCleanup(t *testing.T) {

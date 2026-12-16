@@ -100,6 +100,9 @@ func (limiter *PostLimiter) Cleanup() {
 func (limiter *PostLimiter) addBucket(ip string) *bucket {
 	limiter.Lock()
 	defer limiter.Unlock()
+	if bucket, exists := limiter.visitors[ip]; exists {
+		return bucket
+	}
 	limit := rate.NewLimiter(rate.Every(time.Minute/time.Duration(limiter.requestLimit)), limiter.requestLimit)
 	b := &bucket{
 		limiter: limit,

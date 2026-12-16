@@ -1,4 +1,4 @@
-module github.com/snipeuser25/gophish
+module github.com/gophish/gophish
 
 go 1.24.0
 
