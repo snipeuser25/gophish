@@ -33,14 +33,14 @@ import (
 
 	"gopkg.in/alecthomas/kingpin.v2"
 
-	"github.com/gophish/gophish/config"
-	"github.com/gophish/gophish/controllers"
-	"github.com/gophish/gophish/dialer"
-	"github.com/gophish/gophish/imap"
-	log "github.com/gophish/gophish/logger"
-	"github.com/gophish/gophish/middleware"
-	"github.com/gophish/gophish/models"
-	"github.com/gophish/gophish/webhook"
+	"github.com/snipeuser25/gophish/config"
+	"github.com/snipeuser25/gophish/controllers"
+	"github.com/snipeuser25/gophish/dialer"
+	"github.com/snipeuser25/gophish/imap"
+	log "github.com/snipeuser25/gophish/logger"
+	"github.com/snipeuser25/gophish/middleware"
+	"github.com/snipeuser25/gophish/models"
+	"github.com/snipeuser25/gophish/webhook"
 )
 
 const (

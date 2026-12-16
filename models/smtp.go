@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/gophish/gomail"
-	"github.com/gophish/gophish/dialer"
-	log "github.com/gophish/gophish/logger"
-	"github.com/gophish/gophish/mailer"
+	"github.com/snipeuser25/gophish/dialer"
+	log "github.com/snipeuser25/gophish/logger"
+	"github.com/snipeuser25/gophish/mailer"
 	"github.com/jinzhu/gorm"
 )
 

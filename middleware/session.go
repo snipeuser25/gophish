@@ -3,7 +3,7 @@ package middleware
 import (
 	"encoding/gob"
 
-	"github.com/gophish/gophish/models"
+	"github.com/snipeuser25/gophish/models"
 	"github.com/gorilla/securecookie"
 	"github.com/gorilla/sessions"
 )

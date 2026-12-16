@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gophish/gophish/dialer"
-	"github.com/gophish/gophish/models"
+	"github.com/snipeuser25/gophish/dialer"
+	"github.com/snipeuser25/gophish/models"
 )
 
 func makeImportRequest(t *testing.T, ctx *testContext, allowedHosts []string, url string) *httptest.ResponseRecorder {

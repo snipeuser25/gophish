@@ -7,7 +7,7 @@ import (
 	"net/textproto"
 
 	"github.com/gophish/gomail"
-	log "github.com/gophish/gophish/logger"
+	log "github.com/snipeuser25/gophish/logger"
 	"github.com/sirupsen/logrus"
 )
 

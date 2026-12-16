@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gophish/gophish/dialer"
+	"github.com/snipeuser25/gophish/dialer"
 )
 
 type mockSender struct {

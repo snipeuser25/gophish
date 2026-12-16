@@ -8,9 +8,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gophish/gophish/config"
-	"github.com/gophish/gophish/dialer"
-	"github.com/gophish/gophish/models"
+	"github.com/snipeuser25/gophish/config"
+	"github.com/snipeuser25/gophish/dialer"
+	"github.com/snipeuser25/gophish/models"
 )
 
 type testContext struct {

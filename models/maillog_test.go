@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gophish/gophish/config"
+	"github.com/snipeuser25/gophish/config"
 
 	"github.com/gophish/gomail"
 	"github.com/jordan-wright/email"

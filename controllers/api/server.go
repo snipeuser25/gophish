@@ -3,10 +3,10 @@ package api
 import (
 	"net/http"
 
-	mid "github.com/gophish/gophish/middleware"
-	"github.com/gophish/gophish/middleware/ratelimit"
-	"github.com/gophish/gophish/models"
-	"github.com/gophish/gophish/worker"
+	mid "github.com/snipeuser25/gophish/middleware"
+	"github.com/snipeuser25/gophish/middleware/ratelimit"
+	"github.com/snipeuser25/gophish/models"
+	"github.com/snipeuser25/gophish/worker"
 	"github.com/gorilla/mux"
 )
 

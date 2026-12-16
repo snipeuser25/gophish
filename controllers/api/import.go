@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/gophish/gophish/dialer"
-	log "github.com/gophish/gophish/logger"
-	"github.com/gophish/gophish/models"
-	"github.com/gophish/gophish/util"
+	"github.com/snipeuser25/gophish/dialer"
+	log "github.com/snipeuser25/gophish/logger"
+	"github.com/snipeuser25/gophish/models"
+	"github.com/snipeuser25/gophish/util"
 	"github.com/jordan-wright/email"
 )
 

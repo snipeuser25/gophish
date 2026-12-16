@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strconv"
 
-	log "github.com/gophish/gophish/logger"
-	"github.com/gophish/gophish/models"
-	"github.com/gophish/gophish/webhook"
+	log "github.com/snipeuser25/gophish/logger"
+	"github.com/snipeuser25/gophish/models"
+	"github.com/snipeuser25/gophish/webhook"
 	"github.com/gorilla/mux"
 )
 

@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gophish/gophish/dialer"
-	log "github.com/gophish/gophish/logger"
+	"github.com/snipeuser25/gophish/dialer"
+	log "github.com/snipeuser25/gophish/logger"
 )
 
 const (

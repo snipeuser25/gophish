@@ -3,9 +3,9 @@ package api
 import (
 	"net/http"
 
-	"github.com/gophish/gophish/auth"
-	ctx "github.com/gophish/gophish/context"
-	"github.com/gophish/gophish/models"
+	"github.com/snipeuser25/gophish/auth"
+	ctx "github.com/snipeuser25/gophish/context"
+	"github.com/snipeuser25/gophish/models"
 )
 
 // Reset (/api/reset) resets the currently authenticated user's API key

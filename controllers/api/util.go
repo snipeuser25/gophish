@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/mail"
 
-	ctx "github.com/gophish/gophish/context"
-	log "github.com/gophish/gophish/logger"
-	"github.com/gophish/gophish/models"
+	ctx "github.com/snipeuser25/gophish/context"
+	log "github.com/snipeuser25/gophish/logger"
+	"github.com/snipeuser25/gophish/models"
 	"github.com/jinzhu/gorm"
 	"github.com/sirupsen/logrus"
 )

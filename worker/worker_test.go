@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gophish/gophish/config"
-	"github.com/gophish/gophish/mailer"
-	"github.com/gophish/gophish/models"
+	"github.com/snipeuser25/gophish/config"
+	"github.com/snipeuser25/gophish/mailer"
+	"github.com/snipeuser25/gophish/models"
 )
 
 type logMailer struct {

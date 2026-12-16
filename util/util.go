@@ -18,8 +18,8 @@ import (
 	"regexp"
 	"time"
 
-	log "github.com/gophish/gophish/logger"
-	"github.com/gophish/gophish/models"
+	log "github.com/snipeuser25/gophish/logger"
+	"github.com/snipeuser25/gophish/models"
 	"github.com/jordan-wright/email"
 )
 
